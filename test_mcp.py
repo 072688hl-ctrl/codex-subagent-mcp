@@ -1011,7 +1011,11 @@ class OfflineRegression(unittest.IsolatedAsyncioTestCase):
         async def noop_reap(proc: Any, interrupted: bool = False) -> None:
             proc.returncode = -9
 
-        # 1. Wall-clock timeout reports only the timeout reason, not a duplicate turn.completed error
+        # 0. Default timeout settings impose no artificial wall-clock or idle timeout
+        self.assertEqual(self.runner.DEFAULT_TIMEOUT, 0)
+        self.assertEqual(self.runner.DEFAULT_IDLE_TIMEOUT, 0)
+
+        # 1. Explicit wall-clock timeout reports only the timeout reason, not a duplicate turn.completed error
         with (
             patch.object(self.runner, "_start_process", AsyncMock(side_effect=lambda *a, **kw: make_silent_proc())),
             patch.object(self.runner, "_reap_process", noop_reap),
@@ -1377,7 +1381,7 @@ async def run_live() -> None:
             spawned = await call_tool(
                 session, "codex_spawn", name="live-parent", model=LIVE_MODEL, reasoning_effort="low",
                 cwd=str(workspace), sandbox="read-only", context_files=[handoff_file.name], inline_context_files=True,
-                extra_context=f"context_code: {expected['context_code']}", output_schema=schema, timeout_seconds=LIVE_TIMEOUT,
+                extra_context=f"context_code: {expected['context_code']}", output_schema=schema,
                 prompt=("Return file_code from the inline file and context_code from parent_context in the given JSON schema. "
                         "Remember both codes for future turns. Use only the supplied handoff; do not call tools."),
             )
@@ -1396,7 +1400,7 @@ async def run_live() -> None:
                     and saved["subagent"]["turn_count"] == 1, "parent registry entry did not survive restart")
             sent = await call_tool(
                 session, "codex_send", subagent_id=sid, prompt=recall, reasoning_effort="medium",
-                output_schema=schema, timeout_seconds=LIVE_TIMEOUT,
+                output_schema=schema,
             )
             check_live_reply("send after restart", sent, expected, "medium")
             require(sent["thread_id"] == thread_id and sent["turn_count"] == 2, "send did not continue the parent thread")
@@ -1407,7 +1411,7 @@ async def run_live() -> None:
             launch = await call_tool(
                 session, "codex_fork", source_id=sid, name="live-branch", background=True, reasoning_effort="low",
                 prompt=f"{recall}\nRemember this branch_code in this conversation: {branch_code}. Return all three codes.",
-                output_schema=code_schema(branch_type="string"), timeout_seconds=LIVE_TIMEOUT,
+                output_schema=code_schema(branch_type="string"),
             )
             require(launch.get("background") is True, f"background fork failed to launch: {launch.get('error')}")
             run_id = launch["run_id"]
@@ -1436,7 +1440,7 @@ async def run_live() -> None:
             parent_reply = await call_tool(
                 session, "codex_send", subagent_id=sid,
                 prompt=f"{recall}\nReturn the prior branch_code if one was supplied in this conversation, or null if none was supplied.",
-                output_schema=code_schema(branch_type=["string", "null"]), timeout_seconds=LIVE_TIMEOUT,
+                output_schema=code_schema(branch_type=["string", "null"]),
             )
             check_live_reply("parent after fork", parent_reply, {**expected, "branch_code": None}, "medium")
             require(parent_reply["thread_id"] == thread_id and parent_reply["turn_count"] == 3,

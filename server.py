@@ -849,7 +849,6 @@ async def codex_spawn(
     profile: str | None = None,
     ephemeral: bool = False,
     background: bool = False,
-    timeout_seconds: int = DEFAULT_TIMEOUT,
 ) -> dict[str, Any]:
     """Launch a new Codex CLI subagent with structured context handoff.
 
@@ -873,7 +872,6 @@ async def codex_spawn(
         profile: Optional Codex config profile name when unsafe overrides are enabled.
         ephemeral: Use an ephemeral Codex session and retain only redacted run status in the registry.
         background: If True, return `run_id` immediately so multiple subagents can run in parallel.
-        timeout_seconds: Max execution time in seconds before terminating.
     """
     eff_effort = reasoning_effort or DEFAULT_EFFORT
 
@@ -899,7 +897,6 @@ async def codex_spawn(
         ephemeral=ephemeral,
         output_schema=output_schema,
         background=background,
-        timeout_seconds=timeout_seconds,
     )
 
 
@@ -918,7 +915,6 @@ async def codex_send(
     output_schema: dict[str, Any] | None = None,
     config_overrides: dict[str, Any] | None = None,
     background: bool = False,
-    timeout_seconds: int = DEFAULT_TIMEOUT,
     add_dirs: list[str] | None = None,
 ) -> dict[str, Any]:
     """Continue an existing Codex subagent conversation, preserving full history context.
@@ -940,7 +936,6 @@ async def codex_send(
         output_schema: Optional JSON Schema object for structured output on this turn.
         config_overrides: Optional dict of Codex `-c key=value` overrides.
         background: If True, run asynchronously and return `run_id`.
-        timeout_seconds: Max execution time in seconds.
         add_dirs: Additional writable directories. Omit to inherit or pass an empty list to clear them.
     """
     entry = registry.resolve(subagent_id)
@@ -972,7 +967,6 @@ async def codex_send(
         config_overrides=config_overrides,
         output_schema=output_schema,
         background=background,
-        timeout_seconds=timeout_seconds,
     )
 
 
@@ -991,7 +985,6 @@ async def codex_fork(
     output_schema: dict[str, Any] | None = None,
     config_overrides: dict[str, Any] | None = None,
     background: bool = False,
-    timeout_seconds: int = DEFAULT_TIMEOUT,
     *,
     system_instructions: str | None = None,
     add_dirs: list[str] | None = None,
@@ -1015,7 +1008,6 @@ async def codex_fork(
         output_schema: Optional JSON Schema object for structured output.
         config_overrides: Optional Codex `-c key=value` overrides.
         background: If True, run asynchronously and return `run_id`.
-        timeout_seconds: Max execution time in seconds.
         system_instructions: Optional behavioral or output instructions for the new branch.
         add_dirs: Additional writable directories. Omit to inherit the source's directories or pass an empty list to clear them.
     """
@@ -1062,7 +1054,6 @@ async def codex_fork(
         config_overrides=config_overrides,
         output_schema=output_schema,
         background=background,
-        timeout_seconds=timeout_seconds,
     )
 
 
@@ -1079,7 +1070,6 @@ async def codex_review(
     worktree: bool = False,
     output_schema: dict[str, Any] | None = None,
     background: bool = False,
-    timeout_seconds: int = DEFAULT_TIMEOUT,
 ) -> dict[str, Any]:
     """Run Codex's built-in non-interactive code review against a Git repository.
 
@@ -1095,7 +1085,6 @@ async def codex_review(
         worktree: The CLI requires reviews to use an existing worktree.
         output_schema: Optional JSON Schema object for structured findings.
         background: If True, run asynchronously.
-        timeout_seconds: Max execution time in seconds.
     """
     if sum((uncommitted, base is not None, commit is not None)) > 1:
         return {"ok": False, "error": "uncommitted, base, and commit are mutually exclusive."}
@@ -1118,7 +1107,6 @@ async def codex_review(
         review_commit=commit,
         review_title=title,
         background=background,
-        timeout_seconds=timeout_seconds,
     )
 
 

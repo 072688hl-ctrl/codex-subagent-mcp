@@ -27,8 +27,8 @@ except ModuleNotFoundError:  # Python 3.10
 
 DEFAULT_EFFORT = os.environ.get("CODEX_SUBAGENT_DEFAULT_EFFORT", "medium")
 DEFAULT_SANDBOX = os.environ.get("CODEX_SUBAGENT_DEFAULT_SANDBOX", "read-only")
-DEFAULT_TIMEOUT = int(os.environ.get("CODEX_SUBAGENT_DEFAULT_TIMEOUT", "1800"))
-DEFAULT_IDLE_TIMEOUT = int(os.environ.get("CODEX_SUBAGENT_IDLE_TIMEOUT", "600"))
+DEFAULT_TIMEOUT = int(os.environ.get("CODEX_SUBAGENT_DEFAULT_TIMEOUT", "0"))
+DEFAULT_IDLE_TIMEOUT = int(os.environ.get("CODEX_SUBAGENT_IDLE_TIMEOUT", "0"))
 MAX_SANDBOX = os.environ.get("CODEX_SUBAGENT_MAX_SANDBOX", "workspace-write")
 DEFAULT_ADD_DIRS: tuple[Path, ...] = tuple(
     Path(directory.strip()).expanduser().resolve()
@@ -1036,7 +1036,11 @@ async def execute_codex(
 ) -> CodexRunResult:
     """Execute Codex CLI asynchronously, piping prompt via stdin and parsing JSONL output."""
     acc = accumulator or CodexEventAccumulator()
-    effective_timeout = timeout_seconds if timeout_seconds and timeout_seconds > 0 else DEFAULT_TIMEOUT
+    effective_timeout = (
+        timeout_seconds
+        if timeout_seconds is not None and timeout_seconds > 0
+        else (DEFAULT_TIMEOUT if DEFAULT_TIMEOUT > 0 else None)
+    )
     started = time.monotonic()
 
     schema_file: str | None = None
@@ -1084,23 +1088,24 @@ async def execute_codex(
         interrupted = True
         effective_idle = (
             float(DEFAULT_IDLE_TIMEOUT)
-            if DEFAULT_IDLE_TIMEOUT > 0 and DEFAULT_IDLE_TIMEOUT < effective_timeout
+            if DEFAULT_IDLE_TIMEOUT > 0 and (effective_timeout is None or DEFAULT_IDLE_TIMEOUT < effective_timeout)
             else None
         )
         try:
             if on_process_started:
                 on_process_started(proc)
-            await asyncio.wait_for(
-                _exchange_with_codex(
-                    proc,
-                    prompt if has_prompt else None,
-                    acc,
-                    stderr_tail,
-                    on_event=on_event,
-                    idle_timeout=effective_idle,
-                ),
-                timeout=effective_timeout,
+            exchange = _exchange_with_codex(
+                proc,
+                prompt if has_prompt else None,
+                acc,
+                stderr_tail,
+                on_event=on_event,
+                idle_timeout=effective_idle,
             )
+            if effective_timeout is None:
+                await exchange
+            else:
+                await asyncio.wait_for(exchange, timeout=effective_timeout)
             interrupted = False
         except (asyncio.TimeoutError, TimeoutError) as exc:
             msg = str(exc).strip() or f"Codex subagent timed out after {effective_timeout}s"
@@ -1187,11 +1192,12 @@ async def delete_codex_session(session_id: str) -> dict[str, Any]:
         stderr=asyncio.subprocess.PIPE,
     )
     interrupted = True
+    delete_timeout = DEFAULT_TIMEOUT if DEFAULT_TIMEOUT > 0 else 60
     try:
-        out, err = await asyncio.wait_for(proc.communicate(), timeout=DEFAULT_TIMEOUT)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=delete_timeout)
         interrupted = False
     except asyncio.TimeoutError as exc:
-        raise TimeoutError(f"Codex session deletion timed out after {DEFAULT_TIMEOUT}s") from exc
+        raise TimeoutError(f"Codex session deletion timed out after {delete_timeout}s") from exc
     finally:
         await _reap_process(proc, interrupted)
     return {
