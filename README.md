@@ -1,6 +1,11 @@
 # Codex Subagents MCP
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![LINUX DO](https://img.shields.io/badge/Community-LINUX%20DO-black?logo=discourse&logoColor=white)](https://linux.do/)
+
 在 **Antigravity（反重力）** 中无感调用本地 Codex CLI，自带 Codex 风格右侧边栏面板；配合 **Magpie** 等多模型路由配置，即可实现由 **Gemini 4 作为主控大脑，按需调用其他模型并行写代码、改界面、做审查** 的开发工作流。
+
+> 本项目完全免费开源（MIT），不内置任何 API Key、中转服务或遥测，需用户自备本地 Codex CLI 与模型配置。
 
 同时支持标准 MCP stdio 协议，可接入 Claude Code、Cursor 及其他 MCP 客户端。
 
@@ -164,3 +169,10 @@ npm test --prefix ui
 uv build
 agy plugin validate --strict .
 ```
+
+---
+
+## 社区与致谢
+
+- 感谢 [LINUX DO 社区](https://linux.do/) 的开源分享氛围与技术交流支持，欢迎在社区内交流使用反馈与改进建议。
+- 本项目采用 [MIT License](LICENSE) 开源。
