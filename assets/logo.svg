@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Codex Subagents</title>
+  <rect x="13" y="13" width="102" height="102" rx="21" fill="#172735" stroke="#99b2bf" stroke-width="3"/>
+  <path d="m34 46 17 17-17 17" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M63 78h11V50h16m-16 28h16" fill="none" stroke="#7de0c2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#7de0c2"><circle cx="92" cy="50" r="6"/><circle cx="92" cy="78" r="6"/></g>
+</svg>

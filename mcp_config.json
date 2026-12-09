@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "codex-subagent": {
+      "command": "uvx",
+      "args": ["--from", "${PLUGIN_ROOT}", "codex-subagent-mcp"],
+      "env": {
+        "CODEX_SUBAGENT_STATE_DIR": "${PLUGIN_DATA}",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

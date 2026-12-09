@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+/ui/node_modules/
+/dist/
+/build/
+*.egg-info/
+.venv/
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+Thumbs.db

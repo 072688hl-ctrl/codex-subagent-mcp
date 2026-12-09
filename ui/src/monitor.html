@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Subagents</title>
+  <style>/* MONITOR_CSS */</style>
+</head>
+<body>
+  <main id="workspace" class="workspace" data-snapshot-tool="codex_ui_snapshot">
+    <nav id="tabs" class="tabs" aria-label="已打开的对话" hidden>
+      <button id="home-tab" class="home-tab" type="button">项目</button>
+      <div id="agent-tabs" class="agent-tabs"></div>
+    </nav>
+    <p id="monitor-notice" class="notice app-notice" role="status" hidden></p>
+    <div class="workbench">
+      <aside id="overview" class="overview" aria-label="项目列表">
+        <header class="overview-head">
+          <div class="brand-line">
+            <span class="brand-mark" aria-hidden="true">›_</span>
+            <h1>Codex Subagents</h1>
+            <button id="refresh" class="refresh" type="button" aria-label="手动刷新" title="手动刷新" disabled>↻</button>
+          </div>
+          <label class="project-search"><span class="search-glyph" aria-hidden="true"></span>
+            <input id="project-search" type="search" aria-label="搜索项目或路径" placeholder="搜索项目或路径" autocomplete="off" spellcheck="false">
+          </label>
+          <nav class="filters" aria-label="按状态筛选">
+            <button type="button" data-filter="all" aria-pressed="true">全部 <span>0</span></button>
+            <button type="button" data-filter="running" aria-pressed="false">运行中 <span>0</span></button>
+            <button type="button" data-filter="recovery" aria-pressed="false">可续跑 <span>0</span></button>
+            <button type="button" data-filter="completed" aria-pressed="false">已完成 <span>0</span></button>
+          </nav>
+        </header>
+        <div class="project-toolbar"><h2>项目 <span id="project-count">0</span></h2>
+          <button id="toggle-all" type="button" disabled>全部展开</button>
+          <button id="new-agent" type="button" disabled>+ 新建</button>
+        </div>
+        <div class="project-scroll">
+          <div id="projects"></div>
+          <div id="empty" class="empty"><p>正在连接 Antigravity…</p><button type="button" hidden></button></div>
+        </div>
+        <footer class="sync-foot"><span id="connection" class="connection" data-state="waiting">连接中…</span></footer>
+      </aside>
+      <section id="windows" class="windows" aria-label="子代理对话">
+        <div id="welcome" class="welcome">
+          <div class="chat-symbol" aria-hidden="true"><i></i></div>
+          <p>选择一个子代理查看对话</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="spawn-dialog" aria-labelledby="spawn-title">
+    <form id="spawn-form">
+      <header><h2 id="spawn-title">新建子代理</h2><button class="dialog-close" type="button" aria-label="关闭">×</button></header>
+      <label>项目目录<input name="cwd" placeholder="工作目录路径" autocomplete="off" spellcheck="false"></label>
+      <label>名称 <small>可选</small><input name="name" autocomplete="off"></label>
+      <div class="spawn-options"><label>模型</label><label>思考强度</label><label>沙箱模式</label></div>
+      <label>任务<textarea name="prompt" placeholder="交给子代理的任务…" rows="4" required></textarea></label>
+      <p class="notice" role="status" hidden></p>
+      <footer><button class="dialog-cancel" type="button">取消</button><button class="send-button" type="submit">创建并运行</button></footer>
+    </form>
+  </dialog>
+  <script>/* MONITOR_JS */</script>
+</body>
+</html>
