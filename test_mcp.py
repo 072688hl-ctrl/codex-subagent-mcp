@@ -666,6 +666,43 @@ class OfflineRegression(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.registry.resolve(BRANCH_THREAD)["parent_subagent_id"], parent["subagent_id"])
         self.assertEqual(self.registry.resolve(PARENT_THREAD), parent)
 
+    async def test_completed_run_with_real_stdin_pipe(self) -> None:
+        # Wait for EOF so the prompt writer closes its pipe before process cleanup.
+        self.cli_reply()
+        script = f"import sys\nsys.stdin.buffer.read()\nsys.stdout.buffer.write({self.cli_events!r})"
+
+        async def start_fixture(*_argv, **kwargs):
+            return await asyncio.subprocess.create_subprocess_exec(
+                sys.executable, "-c", f"{script}\nsys.exit({exit_code})", **kwargs,
+            )
+
+        for exit_code in (0, 7):
+            with (
+                self.subTest(exit_code=exit_code),
+                patch.object(asyncio, "create_subprocess_exec", start_fixture),
+                patch.object(self.runner, "_reap_process", wraps=self.runner._reap_process) as reap,
+            ):
+                result = await self.runner.execute_codex(
+                    mode="exec", prompt="hello", cwd=str(self.workspace), timeout_seconds=5,
+                )
+                reap.assert_not_awaited()
+                self.assertIs(result.ok, exit_code == 0, result.errors)
+                self.assertEqual(result.exit_code, exit_code)
+                self.assertEqual(result.final_message, "fixture reply")
+
+    async def test_interrupted_cleanup_aborts_open_or_buffered_stdin(self) -> None:
+        for closing, buffered, should_abort in ((False, 0, True), (True, 4096, True), (True, 0, False)):
+            with self.subTest(closing=closing, buffered=buffered):
+                stdin = Mock(wait_closed=AsyncMock())
+                stdin.is_closing.return_value = closing
+                stdin.transport.get_write_buffer_size.return_value = buffered
+                proc = Mock(stdin=stdin, returncode=0, wait=AsyncMock(return_value=0))
+                with patch.object(os, "killpg", create=True, side_effect=ProcessLookupError):
+                    await self.runner._close_process(proc, interrupted=True)
+                self.assertEqual(stdin.transport.abort.call_count, int(should_abort))
+                proc.wait.assert_awaited_once()
+                stdin.wait_closed.assert_awaited_once()
+
     async def test_jsonl_long_line_and_required_completion(self) -> None:
         message = "x" * (128 * 1024) + "é"
         self.cli_reply(message)
