@@ -974,9 +974,11 @@ async def _close_process(proc: asyncio.subprocess.Process, interrupted: bool) ->
         if proc.returncode is None:
             with suppress(ProcessLookupError):
                 proc.kill()
-        # write_prompt normally closes stdin. On Unix, abort() can then access
-        # a pipe transport whose event loop reference has already been cleared.
-        if proc.stdin is not None and not proc.stdin.is_closing():
+        # close() can be waiting to flush a cancelled prompt to a blocked reader.
+        # Abort only open or buffered pipes. A fully closed Unix pipe has no loop.
+        if proc.stdin is not None and (
+            not proc.stdin.is_closing() or proc.stdin.transport.get_write_buffer_size()
+        ):
             proc.stdin.transport.abort()
         # Process has no public API for closing its stdout and stderr transports.
         proc._transport.close()
@@ -1118,7 +1120,9 @@ async def execute_codex(
             acc.errors.append("Codex subagent run was cancelled")
             raise
         finally:
-            await _reap_process(proc, interrupted)
+            # A completed exchange already awaited stdin closure, both EOFs and proc.wait().
+            if interrupted:
+                await _reap_process(proc, interrupted=True)
     finally:
         if schema_file is not None:
             with suppress(OSError):
