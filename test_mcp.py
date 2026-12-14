@@ -666,6 +666,22 @@ class OfflineRegression(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.registry.resolve(BRANCH_THREAD)["parent_subagent_id"], parent["subagent_id"])
         self.assertEqual(self.registry.resolve(PARENT_THREAD), parent)
 
+    async def test_completed_run_with_real_stdin_pipe(self) -> None:
+        # Wait for EOF so the prompt writer closes its pipe before process cleanup.
+        self.cli_reply()
+        script = f"import sys\nsys.stdin.buffer.read()\nsys.stdout.buffer.write({self.cli_events!r})"
+
+        async def start_fixture(*_argv, **kwargs):
+            return await asyncio.subprocess.create_subprocess_exec(sys.executable, "-c", script, **kwargs)
+
+        with patch.object(asyncio, "create_subprocess_exec", start_fixture):
+            result = await self.runner.execute_codex(
+                mode="exec", prompt="hello", cwd=str(self.workspace), timeout_seconds=5,
+            )
+        self.assertTrue(result.ok, result.errors)
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(result.final_message, "fixture reply")
+
     async def test_jsonl_long_line_and_required_completion(self) -> None:
         message = "x" * (128 * 1024) + "é"
         self.cli_reply(message)

@@ -974,7 +974,9 @@ async def _close_process(proc: asyncio.subprocess.Process, interrupted: bool) ->
         if proc.returncode is None:
             with suppress(ProcessLookupError):
                 proc.kill()
-        if proc.stdin is not None:
+        # write_prompt normally closes stdin. On Unix, abort() can then access
+        # a pipe transport whose event loop reference has already been cleared.
+        if proc.stdin is not None and not proc.stdin.is_closing():
             proc.stdin.transport.abort()
         # Process has no public API for closing its stdout and stderr transports.
         proc._transport.close()
